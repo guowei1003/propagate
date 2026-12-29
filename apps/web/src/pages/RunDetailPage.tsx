@@ -35,12 +35,16 @@ export function RunDetailPage({ taskId, runId }: Props) {
 
   async function handleApprove(approvalId: string) {
     await api.approveStep(taskId, runId, { approval_id: approvalId });
-    await api.resumeRun(taskId, runId);
     await load();
   }
 
   async function handleReject(approvalId: string) {
     await api.rejectStep(taskId, runId, { approval_id: approvalId });
+    await load();
+  }
+
+  async function handleReconcile(resolution: "mark_completed" | "mark_failed" | "requeue") {
+    await api.reconcileRun(taskId, runId, resolution);
     await load();
   }
 
@@ -73,6 +77,29 @@ export function RunDetailPage({ taskId, runId }: Props) {
           </button>
         </div>
       </section>
+
+      {run.status === "needs_reconciliation" && (
+        <section className="card">
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">Manual Reconciliation</p>
+              <h3>检测到不确定副作用，需要人工核对</h3>
+              <p className="muted">请先确认外部操作是否已经生效，再选择本次运行的最终处理方式。</p>
+            </div>
+            <div className="tag-row" style={{ gap: "0.5rem" }}>
+              <button className="button button--ghost" onClick={() => void handleReconcile("mark_completed")}>
+                标记已完成
+              </button>
+              <button className="button button--ghost" onClick={() => void handleReconcile("mark_failed")}>
+                标记失败
+              </button>
+              <button className="button" onClick={() => void handleReconcile("requeue")}>
+                重新入队执行
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       <MissionPanel mission={run.mission} />
       <div className="grid two">

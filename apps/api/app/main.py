@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import agents, approvals, profiles, stream, tasks
+from app.api import agents, approvals, audit, auth, profiles, settings as settings_api, skills, stream, tasks
 from app.config import get_settings
 from app.db import init_db
 from app.telemetry import configure_logging
@@ -36,10 +36,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(tasks.router, prefix=settings.api_prefix)
 app.include_router(approvals.router, prefix=settings.api_prefix)
+app.include_router(audit.router, prefix=settings.api_prefix)
 app.include_router(agents.router, prefix=settings.api_prefix)
 app.include_router(profiles.router, prefix=settings.api_prefix)
+app.include_router(skills.router, prefix=settings.api_prefix)
+app.include_router(settings_api.router, prefix=settings.api_prefix)
 app.include_router(stream.router, prefix=settings.api_prefix)
 
 

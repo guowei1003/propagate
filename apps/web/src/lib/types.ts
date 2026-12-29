@@ -91,12 +91,47 @@ export type AgentSpec = {
   id: string;
   name: string;
   role: string;
+  intro?: string;
+  system_prompt?: string;
+  is_dynamic?: boolean;
   capabilities: string[];
   allowed_tools: string[];
   allowed_step_kinds: string[];
   requires_approval_for: string[];
   max_turns: number;
   model_tier: string;
+};
+
+export type SkillMetadata = {
+  skill_id: string;
+  name: string;
+  description: string;
+  tags: string[];
+  triggers: string[];
+  version: string;
+  verified: boolean;
+  source: string;
+};
+
+export type SkillRecord = {
+  metadata: SkillMetadata;
+  skill_md: string;
+  path: string;
+  has_tests: boolean;
+};
+
+export type SkillSearchHit = {
+  skill: SkillMetadata;
+  score: number;
+  matched: boolean;
+};
+
+export type SkillSearchResponse = {
+  query: string;
+  matched: boolean;
+  best_score: number;
+  hits: SkillSearchHit[];
+  recommendation: string;
 };
 
 export type Profile = {

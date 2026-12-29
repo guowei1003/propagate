@@ -35,6 +35,7 @@ class PlanStep(BaseModel):
         "sandbox_python",
         "sandbox_shell",
         "http",
+        "qa_playwright",
         "verification",
         "report",
     ]
@@ -42,6 +43,7 @@ class PlanStep(BaseModel):
     depends_on: list[str] = Field(default_factory=list)
     instructions: str
     expected_artifacts: list[str] = Field(default_factory=list)
+    skill_id: str | None = None
     approval_required: bool = False
     max_retries: int = 2
     timeout_sec: int = 180
@@ -84,6 +86,8 @@ class AgentSpec(BaseModel):
     name: str
     role: str
     intro: str = ""
+    system_prompt: str = ""
+    is_dynamic: bool = False
     capabilities: list[str]
     allowed_tools: list[str] = Field(default_factory=list)
     allowed_step_kinds: list[str] = Field(default_factory=list)

@@ -26,11 +26,22 @@ class Settings(BaseSettings):
     checkpoint_database_url: str | None = None
     openai_base_url: str = "https://api.openai.com/v1"
     openai_api_key: str = ""
+    litellm_base_url: str = ""
+    litellm_api_key: str = ""
     default_provider: str = "mock"
     default_model: str = "gpt-4.1-mini"
+    model_tier_reasoning: str = "gpt-4.1"
+    model_tier_fast: str = "gpt-4.1-mini"
+    model_tier_coding: str = "gpt-4.1-mini"
 
     artifacts_dir: Path = Field(default=ROOT_DIR / "data" / "artifacts")
     workspaces_dir: Path = Field(default=ROOT_DIR / "data" / "workspaces")
+    skills_dir: Path = Field(default=ROOT_DIR / "data" / "skills")
+    skills_similarity_threshold: float = 0.72
+    skill_max_fix_attempts: int = 3
+
+    sandbox_python_image: str = "python:3.12-slim"
+    sandbox_qa_image: str = "propagate-runner:latest"
     max_run_replans: int = 3
     max_step_retries: int = 2
     default_step_timeout_sec: int = 180
@@ -38,6 +49,8 @@ class Settings(BaseSettings):
     default_sandbox_memory_limit_mb: int = 512
     default_http_methods: list[str] = Field(default_factory=lambda: ["GET", "POST"])
     poll_interval_ms: int = 500
+    auth_required: bool = False
+    session_ttl_hours: int = 24
 
     def resolved_checkpoint_database_url(self) -> str:
         if self.checkpoint_database_url:
@@ -52,4 +65,5 @@ def get_settings() -> Settings:
     settings = Settings()
     settings.artifacts_dir.mkdir(parents=True, exist_ok=True)
     settings.workspaces_dir.mkdir(parents=True, exist_ok=True)
+    settings.skills_dir.mkdir(parents=True, exist_ok=True)
     return settings

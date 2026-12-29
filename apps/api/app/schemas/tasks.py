@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -12,7 +13,7 @@ class TaskCreateRequest(BaseModel):
     context: str | None = None
     constraints: list[str] = Field(default_factory=list)
     deliverables: list[str] = Field(default_factory=list)
-    approval_mode: str = "high_risk"
+    approval_mode: Literal["auto", "step", "high_risk"] = "high_risk"
     profile_id: UUID | None = None
 
 

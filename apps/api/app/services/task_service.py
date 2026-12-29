@@ -36,8 +36,7 @@ class TaskService:
         await session.flush()
 
         task.latest_run_id = task_run.id
-        await session.commit()
-        await session.refresh(task)
+        await session.flush()
         return task
 
     async def list_tasks(self, session: AsyncSession) -> list[Task]:

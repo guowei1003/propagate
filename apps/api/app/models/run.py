@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.types import JSON, Uuid
 
@@ -68,9 +68,22 @@ class TaskRun(Base):
         order_by="Artifact.created_at.asc()",
     )
 
+    @property
+    def plan_version(self) -> int:
+        return max((step.plan_version or 0 for step in self.steps), default=0)
+
+    @property
+    def active_steps(self) -> list[RunStep]:
+        version = self.plan_version
+        return [step for step in self.steps if (step.plan_version or 0) == version]
+
 
 class RunStep(Base):
     __tablename__ = "run_steps"
+    # Legacy rows have NULL versions and may contain duplicates from earlier replans.
+    __table_args__ = (Index("uq_run_plan_step", "run_id", "plan_version", "step_id", unique=True),)
+
+    plan_version: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     run_id: Mapped[uuid.UUID] = mapped_column(

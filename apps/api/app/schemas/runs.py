@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -8,6 +9,11 @@ from pydantic import BaseModel, Field
 
 class RunActionRequest(BaseModel):
     reason: str | None = None
+
+
+class ReconcileRunRequest(BaseModel):
+    resolution: Literal["mark_completed", "mark_failed", "requeue"]
+    comment: str | None = None
 
 
 class RunSummaryResponse(BaseModel):
@@ -48,6 +54,7 @@ class RunEventResponse(BaseModel):
 
 
 class RunDetailResponse(RunSummaryResponse):
+    plan_version: int
     mission: dict | None = None
     selected_agents: list[dict] = Field(default_factory=list)
     execution_plan: dict | None = None
