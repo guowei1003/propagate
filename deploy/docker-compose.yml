@@ -1,0 +1,113 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-propagate}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    networks:
+      - core_net
+    volumes:
+      - ${PROPAGATE_POSTGRES_DIR:-/data/propagate/postgres}:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-propagate}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  sandbox-proxy:
+    image: tecnativa/docker-socket-proxy:0.3
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      POST: 1
+      INFO: 1
+      NETWORKS: 0
+      VOLUMES: 0
+      EXEC: 0
+      BUILD: 0
+      SWARM: 0
+    networks:
+      - sandbox_ctrl_net
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/docker/api.Dockerfile
+    environment:
+      PROPAGATE_DATABASE_URL: ${PROPAGATE_DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-propagate}}
+      PROPAGATE_DEFAULT_PROVIDER: ${PROPAGATE_DEFAULT_PROVIDER:-mock}
+      PROPAGATE_DEFAULT_MODEL: ${PROPAGATE_DEFAULT_MODEL:-gpt-4.1-mini}
+      PROPAGATE_OPENAI_API_KEY: ${PROPAGATE_OPENAI_API_KEY:-}
+      PROPAGATE_LITELLM_API_KEY: ${PROPAGATE_LITELLM_API_KEY:-}
+      PROPAGATE_ARTIFACTS_DIR: ${PROPAGATE_ARTIFACTS_DIR:-/app/data/artifacts}
+      PROPAGATE_WORKSPACES_DIR: ${PROPAGATE_WORKSPACES_DIR:-/app/data/workspaces}
+      PROPAGATE_SKILLS_DIR: ${PROPAGATE_SKILLS_DIR:-/app/data/skills}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - edge_net
+      - core_net
+    volumes:
+      - ${PROPAGATE_APP_DATA_DIR:-/data/propagate/app}:/app/data
+      - ${PROPAGATE_CONFIG_DIR:-/data/propagate/config}:/app/config:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c 'import socket; s=socket.create_connection((\"127.0.0.1\", 8000), 2); s.close()'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  engine:
+    build:
+      context: ..
+      dockerfile: deploy/docker/api.Dockerfile
+    command: ["python", "-m", "app.engine.worker"]
+    environment:
+      PROPAGATE_DATABASE_URL: ${PROPAGATE_DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-propagate}}
+      PROPAGATE_DEFAULT_PROVIDER: ${PROPAGATE_DEFAULT_PROVIDER:-mock}
+      PROPAGATE_DEFAULT_MODEL: ${PROPAGATE_DEFAULT_MODEL:-gpt-4.1-mini}
+      PROPAGATE_OPENAI_API_KEY: ${PROPAGATE_OPENAI_API_KEY:-}
+      PROPAGATE_LITELLM_API_KEY: ${PROPAGATE_LITELLM_API_KEY:-}
+      PROPAGATE_SANDBOX_QA_IMAGE: ${PROPAGATE_SANDBOX_QA_IMAGE:-propagate-runner:latest}
+      PROPAGATE_ARTIFACTS_DIR: ${PROPAGATE_ARTIFACTS_DIR:-/app/data/artifacts}
+      PROPAGATE_WORKSPACES_DIR: ${PROPAGATE_WORKSPACES_DIR:-/app/data/workspaces}
+      PROPAGATE_SKILLS_DIR: ${PROPAGATE_SKILLS_DIR:-/app/data/skills}
+      DOCKER_HOST: ${PROPAGATE_DOCKER_HOST:-sandbox-proxy:2375}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      sandbox-proxy:
+        condition: service_started
+    networks:
+      - core_net
+      - sandbox_ctrl_net
+    volumes:
+      - ${PROPAGATE_APP_DATA_DIR:-/data/propagate/app}:/app/data
+      - ${PROPAGATE_CONFIG_DIR:-/data/propagate/config}:/app/config:ro
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/docker/web.Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - edge_net
+    ports:
+      - "${PROPAGATE_WEB_PORT:-3000}:80"
+    restart: unless-stopped
+
+networks:
+  edge_net:
+  core_net:
+    internal: true
+  sandbox_ctrl_net:
+    internal: true
